@@ -1,0 +1,56 @@
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: Roboto, Arial, sans-serif;
+}
+
+#map {
+  height: 100%;
+  width: 100%;
+}
+
+#panel {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background-color: white;
+  padding: 15px;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  z-index: 1;
+  max-width: 300px;
+}
+
+h2 {
+  margin-top: 0;
+  font-size: 1.2em;
+}
+
+#file-input {
+  margin: 10px 0;
+  width: 100%;
+}
+
+#status-message {
+  margin-top: 10px;
+  font-style: italic;
+  color: #555;
+}
+
+#legend {
+  margin-top: 15px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 5px;
+}
+
+.color-box {
+  width: 20px;
+  height: 20px;
+  margin-right: 10px;
+  border: 1px solid #ccc;
+}
