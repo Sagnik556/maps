@@ -1,28 +1,257 @@
-
-
-
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Risk Zone Map</title>
-  <style>
-    #map {
-      height: 100vh;
-      width: 100%;
-    }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AeroPulse — Pollution Heatmap & Predictive Hotspot Analytics</title>
+  <meta name="description" content="State-of-the-art air quality heatmap and predictive dispersion modeling platform for identifying upcoming high pollution hotspots.">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-<div id="map"></div>
+  <div id="app-root">
 
-<!-- Google Maps API (ADD your API key) -->
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCtWhcBWEI0kln__TGA06UL8KMO7ophF-U&libraries=visualization"></script>
-<!-- <script src="data.js"></script> -->
+    <!-- 1. Header Bar -->
+    <header class="app-header">
+      <div class="brand-section">
+        <div class="brand-icon">
+          <i class="fa-solid fa-wind"></i>
+        </div>
+        <div class="brand-title">
+          AeroPulse <span>Analytics</span>
+        </div>
+      </div>
 
-<script src="script.js"></script>
-  
+      <div class="header-search-bar">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="search-input" placeholder="Search city, region, or industrial hub..." autocomplete="off">
+      </div>
+
+      <div class="live-alert-ticker">
+        <div class="pulse-dot"></div>
+        <span id="ticker-text">CRITICAL ALERT: Delhi-NCR & Lahore forecasting +19% spike in next 12 hours.</span>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn-glass" id="btn-upload-modal">
+          <i class="fa-solid fa-file-csv"></i> Import Data
+        </button>
+        <button class="btn-glass btn-cyan" id="btn-export-report">
+          <i class="fa-solid fa-download"></i> Export Analytics
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. Main Geospatial Viewport -->
+    <main class="main-viewport">
+
+      <!-- Map Container -->
+      <div id="map-container"></div>
+
+      <!-- Floating Glass Analytics Sidebar -->
+      <aside class="analytics-sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-title">
+            <i class="fa-solid fa-chart-line"></i> Hotspot Intelligence
+          </div>
+          <button class="btn-glass" id="btn-toggle-sidebar" style="padding: 4px 8px;" title="Minimize Panel">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+        </div>
+
+        <div class="sidebar-scrollable">
+
+          <!-- Pollutant Filter Grid Widget -->
+          <div class="widget-card">
+            <div class="widget-title">
+              <span>Selected Indicator</span>
+              <i class="fa-solid fa-sliders"></i>
+            </div>
+            <div class="pollutant-grid" id="pollutant-selector-grid">
+              <button class="pollutant-btn active" data-pollutant="aqi">AQI</button>
+              <button class="pollutant-btn" data-pollutant="pm25">PM 2.5</button>
+              <button class="pollutant-btn" data-pollutant="pm10">PM 10</button>
+              <button class="pollutant-btn" data-pollutant="no2">NO₂</button>
+              <button class="pollutant-btn" data-pollutant="co">CO</button>
+              <button class="pollutant-btn" data-pollutant="o3">Ozone</button>
+            </div>
+          </div>
+
+          <!-- Active Zone Overview Card -->
+          <div class="widget-card" id="zone-details-card">
+            <div class="zone-overview-card">
+              <div class="zone-header-row">
+                <div>
+                  <div class="zone-name" id="active-zone-name">Delhi-NCR Zone</div>
+                  <div class="zone-category" id="active-zone-category">Metropolitan & Industrial Corridor</div>
+                </div>
+                <div class="aqi-badge-large" id="active-aqi-badge" style="background: var(--aqi-hazardous); color: #fff;">
+                  345
+                </div>
+              </div>
+
+              <div class="metrics-summary-grid">
+                <div class="metric-item">
+                  <div class="metric-label">Status Risk</div>
+                  <div class="metric-val" id="active-risk-level" style="color: var(--aqi-hazardous);">Hazardous</div>
+                </div>
+                <div class="metric-item">
+                  <div class="metric-label">Forecast Change</div>
+                  <div class="metric-val" id="active-growth-rate">+4.2% / 6h</div>
+                </div>
+                <div class="metric-item">
+                  <div class="metric-label">Primary Source</div>
+                  <div class="metric-val" id="active-primary-source">Stubble Burning</div>
+                </div>
+                <div class="metric-item">
+                  <div class="metric-label">Wind Dispersion</div>
+                  <div class="metric-val" id="active-wind-info">NW @ 8 km/h</div>
+                </div>
+              </div>
+
+              <!-- Forecast Trend Graph -->
+              <div style="margin-top: 10px;">
+                <div class="widget-title" style="margin-bottom: 6px;">
+                  <span>AQI Forecast Trajectory</span>
+                  <span id="chart-timeframe-label">Live -> +7 Days</span>
+                </div>
+                <div class="chart-wrapper">
+                  <canvas id="forecast-trend-chart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upcoming High Pollution Hotspots Leaderboard -->
+          <div class="widget-card">
+            <div class="widget-title">
+              <span>Upcoming High Risk Areas</span>
+              <i class="fa-solid fa-fire-flame-curved" style="color: var(--aqi-unhealthy);"></i>
+            </div>
+            <div class="hotspot-list" id="upcoming-hotspots-list">
+              <!-- Dynamically Populated by script.js -->
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+      <!-- Floating Map Layer Controls (Top Right) -->
+      <div class="layer-controls-floating">
+        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">
+          Map Visual Controls
+        </div>
+        <div class="control-row">
+          <span>Heat Blur</span>
+          <input type="range" id="slider-heat-blur" min="15" max="45" value="25">
+        </div>
+        <div class="control-row">
+          <span>Heat Radius</span>
+          <input type="range" id="slider-heat-radius" min="15" max="50" value="32">
+        </div>
+        <div class="control-row">
+          <span>Opacity</span>
+          <input type="range" id="slider-heat-opacity" min="0.3" max="0.9" step="0.05" value="0.75">
+        </div>
+      </div>
+
+      <!-- Map Legend -->
+      <div class="map-legend-widget">
+        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">
+          AQI Severity Scale
+        </div>
+        <div class="legend-scale-bar"></div>
+        <div class="legend-labels">
+          <span>0 (Good)</span>
+          <span>100</span>
+          <span>200</span>
+          <span>300+ (Hazardous)</span>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- 3. Bottom Timeline Scrubber & Forecast Engine -->
+    <footer class="timeline-bar">
+      <div class="playback-controls">
+        <button class="btn-play" id="btn-play-timeline" title="Play Forecast Simulation">
+          <i class="fa-solid fa-play" id="play-icon"></i>
+        </button>
+        <div style="display: flex; flex-direction: column;">
+          <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">PREDICTIVE ENGINE</span>
+          <span style="font-size: 14px; font-weight: 700; color: #fff;" id="current-timeline-label">Live Observed Data</span>
+        </div>
+      </div>
+
+      <div class="timeline-scrubber-wrapper">
+        <div class="scrubber-track-labels" id="timeline-steps-container">
+          <span class="timeline-step active" data-step="0">Live</span>
+          <span class="timeline-step" data-step="6">+6h</span>
+          <span class="timeline-step" data-step="12">+12h</span>
+          <span class="timeline-step" data-step="24">+24h</span>
+          <span class="timeline-step" data-step="72">+3d</span>
+          <span class="timeline-step" data-step="168">+7d</span>
+        </div>
+        <input type="range" class="timeline-slider" id="timeline-slider-input" min="0" max="5" value="0" step="1">
+      </div>
+
+      <div class="forecast-mode-badge" id="forecast-mode-badge">
+        <i class="fa-solid fa-satellite-dish"></i>
+        <span>Real-Time Mode</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Custom Data Upload Modal -->
+  <div class="modal-backdrop" id="upload-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fa-solid fa-upload" style="color: var(--accent-cyan);"></i> Import Custom Pollution CSV</div>
+        <button class="btn-glass" id="btn-close-modal" style="padding: 4px 8px;"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p style="font-size: 13px; color: var(--text-secondary);">
+        Upload your sensor monitoring data in CSV or JSON format. Ensure columns contain <code>lat, lng, aqi, location_name</code>.
+      </p>
+      <div class="file-dropzone" id="dropzone">
+        <i class="fa-solid fa-cloud-arrow-up" style="font-size: 36px; color: var(--accent-cyan); margin-bottom: 12px;"></i>
+        <div style="font-size: 14px; font-weight: 600; color: #fff;">Click or drag CSV file here</div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Supports .csv, .json up to 10MB</div>
+        <input type="file" id="file-input-element" accept=".csv, .json" style="display: none;">
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button class="btn-glass" id="btn-cancel-modal">Cancel</button>
+        <button class="btn-glass btn-cyan" id="btn-submit-upload">Process Dataset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS CDN -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Leaflet Heat Plugin CDN -->
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+  <!-- Data Script -->
+  <script src="data.js"></script>
+
+  <!-- Main App Script -->
+  <script src="script.js"></script>
 </body>
 </html>
-
